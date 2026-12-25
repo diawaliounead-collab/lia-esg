@@ -5245,5 +5245,45 @@ setTimeout(() => {
 // Update gcta labels on lang change — handled via T object
 </script>
 
+<script id="lia-funnel">
+/* Suivi d'entonnoir anonyme : aucune donnee personnelle, aucun cookie.
+   Un identifiant aleatoire de session (sessionStorage) et le nom de l'etape. */
+(function(){
+  try{
+    if(navigator.doNotTrack==='1'||window.doNotTrack==='1')return;
+    var sid;try{sid=sessionStorage.getItem('lia-sid');if(!sid){sid=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));sessionStorage.setItem('lia-sid',sid)}}catch(e){sid=String(Date.now())+Math.random().toString(16).slice(2)}
+    var done={};
+    function src(){
+      try{var q=new URLSearchParams(location.search);var s=q.get('utm_source')||q.get('src');if(s)return s.slice(0,40);
+        if(document.referrer){var h=new URL(document.referrer).hostname.replace(/^www\./,'');if(h&&h!==location.hostname)return h.slice(0,40)}}catch(e){}
+      return 'direct';
+    }
+    function track(ev,detail,every){
+      try{
+        if(!every&&done[ev])return;done[ev]=1;
+        if(typeof sb==='undefined'||!sb.from)return;
+        var p=sb.from('lia_events').insert({session_id:sid,event:ev,lang:(typeof lang!=='undefined'?lang:'fr'),source:src(),detail:detail?String(detail).slice(0,60):null});
+        if(p&&p.then)p.then(function(){},function(){});
+      }catch(e){}
+    }
+    window.liaTrack=track;
+    function wrap(name,fn){var o=window[name];if(typeof o!=='function')return;window[name]=function(){try{fn.apply(this,arguments)}catch(e){}return o.apply(this,arguments)}}
+    track('visit');
+    wrap('scrollToQW',function(){track('hero_click')});
+    wrap('runFinAnalysis',function(){track('express_run')});
+    wrap('pick',function(){track('diag_start')});
+    wrap('showResults',function(){track('diag_complete')});
+    wrap('doRegister',function(){window.__liaReg=1});
+    wrap('loginUser',function(){if(window.__liaReg){window.__liaReg=0;track('signup')}});
+    document.addEventListener('click',function(e){
+      var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;
+      var h=a.getAttribute('href')||'';
+      if(h.indexOf('auroreadconsult.com/contact')>-1)track('cta_rdv',a.id||'',true);
+      else if(h.indexOf('mailto:')===0)track('cta_mail',a.id||'',true);
+    },true);
+  }catch(e){}
+})();
+</script>
+
 </body>
 </html>
